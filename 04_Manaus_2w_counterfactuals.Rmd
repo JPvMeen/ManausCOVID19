@@ -12,6 +12,7 @@ library(posterior)
 library(bayesplot)
 library(tidyverse)
 library(ggplot2)
+library(scales)
 ```
 
 
@@ -1143,9 +1144,6 @@ CF_noB1_hospdeaths_predictions_cumulative <-
 CF_beta2re1_hospdeaths_predictions_cumulative <-
   process_CF(CF_beta2re1_draws_df)
 
-CF_beta2re1_hospdeaths_predictions_cumulative <-
-  process_CF(CF_beta2re1_draws_df)
-
 CF_ifr2re1_hospdeaths_predictions_cumulative <-
   process_CF(CF_ifr2re1_draws_df)
 
@@ -1411,9 +1409,9 @@ scale_size_manual(
     override.aes = list(
       linewidth = 2,
       linetype = c(
-        "solid", "solid",
+        "solid", "solid", "solid",
         "dashed", "dashed", "dashed",
-        "dashed", "dashed", "dashed", "dashed"
+        "dashed", "dashed", "dashed"
       )
     )
   )
