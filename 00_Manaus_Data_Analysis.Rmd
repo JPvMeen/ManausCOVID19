@@ -620,7 +620,7 @@ pop2020_remapped %>%
 ### Hospital data
 #### 2020
 ```{r}
-data_hosp_manaus_2020 <-  read.csv("data/INFLUD20-01-05-2023.csv", 
+data_hosp_manaus_2020 <-  read.csv("data/INFLUD20-AC.csv", 
                               stringsAsFactors = F, 
                               sep = ";") %>% 
   filter(ID_MUNICIP == "MANAUS" ) %>% # Final classification, 5 is COVID-19
@@ -649,7 +649,7 @@ data_hosp_manaus_2020_count
 
 #### 2021
 ```{r}
-data_hosp_manaus_2021 <-  read.csv("data/INFLUD21-01-05-2023.csv", 
+data_hosp_manaus_2021 <-  read.csv("data/INFLUD21-AC.csv", 
                               stringsAsFactors = F, 
                               sep = ";") %>% 
   filter(ID_MUNICIP == "MANAUS") %>% 
