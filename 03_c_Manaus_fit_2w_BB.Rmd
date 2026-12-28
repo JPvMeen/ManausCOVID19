@@ -34,28 +34,28 @@ strain_frequency <- readRDS("data/strain_frequency")
 
 # Fit
 ```{r, best fit} 
-manaus_model_2w_updated <- cmdstan_model("job/stan/manaus_2w_updated_s1re_strainfreq_RK_NB_BB_survey_forcedbetaifr.stan") 
-manaus_2w_updated_draws_df <- readRDS("job/output/manaus_2w_updated_s1re_strainfreq_RK_NB_BB_survey_forcedbetaifr")  
+manaus_model_2w_BB_updated <- cmdstan_model("job/stan/manaus_2w_updated_s1re_strainfreq_RK_NB_BB_survey_forcedbetaifr.stan") 
+manaus_2w_BB_updated_draws_df <- readRDS("job/output/manaus_2w_updated_s1re_strainfreq_RK_NB_BB_survey_forcedbetaifr")  
 ```
 
 ## parms
 ```{r}
-names(manaus_model_2w_updated$variables()$parameters)
-names(manaus_model_2w_updated$variables()$transformed_parameters)
-names(manaus_model_2w_updated$variables()$generated_quantities)
+names(manaus_model_2w_BB_updated$variables()$parameters)
+names(manaus_model_2w_BB_updated$variables()$transformed_parameters)
+names(manaus_model_2w_BB_updated$variables()$generated_quantities)
 
-pars <- c(names(manaus_model_2w_updated$variables()$parameters))
+pars_BB <- c(names(manaus_model_2w_BB_updated$variables()$parameters))
 
-pars_all <- c(names(manaus_model_2w_updated$variables()$parameters), 
-                   names(manaus_model_2w_updated$variables()$transformed_parameters),
-                   names(manaus_model_2w_updated$variables()$generated_quantities)
+pars_all_BB <- c(names(manaus_model_2w_BB_updated$variables()$parameters), 
+                   names(manaus_model_2w_BB_updated$variables()$transformed_parameters),
+                   names(manaus_model_2w_BB_updated$variables()$generated_quantities)
               )
 
-pars_all
+pars_all_BB
               
-pars_interest <- c(pars, 
-                   names(manaus_model_2w_updated$variables()$transformed_parameters)[c(1,2,4:20)],
-                   names(manaus_model_2w_updated$variables()$generated_quantities[3:5])
+pars_interest_BB <- c(pars_BB, 
+                   names(manaus_model_2w_BB_updated$variables()$transformed_parameters)[c(1,2,4:20)],
+                   names(manaus_model_2w_BB_updated$variables()$generated_quantities[3:5])
                    )
 
 simstates <- c("Susceptible","Infected1", "Infected1_re","Recovered1", "Waned1", "Infected2", "Infected2_re", "Recovered2", "Waned2", "total_N")
@@ -64,11 +64,11 @@ simstates <- c("Susceptible","Infected1", "Infected1_re","Recovered1", "Waned1",
 
 
 ```{r fig.width=28, message=FALSE}
-manaus_2w_updated_draws_df %>% 
-  select(one_of(c(pars,".chain","lp__"))) %>%
+manaus_2w_BB_updated_draws_df %>% 
+  select(one_of(c(pars_BB,".chain","lp__"))) %>%
   mutate(.chain = as.factor(.chain)) %>%
   ggpairs(
-    columns = setdiff(pars, "log10_ifr1_intercept"),
+    columns = setdiff(pars_BB, "log10_ifr1_intercept"),
     aes(colour=as.factor(.chain), alpha=0.1)) +
   theme_minimal(base_size=15) +
   theme(
@@ -152,7 +152,7 @@ plot_2parmcor <- function(data, par1, par2 = NULL, parcolor = ".chain") {
 }
 
 plot_2parmcor(
-  data = manaus_2w_updated_draws_df, 
+  data = manaus_2w_BB_updated_draws_df, 
   par1 = "beta2", 
   par2 = "scalar_beta2_re", 
   parcolor = ".chain"
@@ -162,22 +162,22 @@ plot_2parmcor(
 
 
 ```{r}
-manaus_2w_updated_draws_df %>%
-  dplyr::select(dplyr::any_of(c(pars, ".chain", ".iteration"))) %>%
+manaus_2w_BB_updated_draws_df %>%
+  dplyr::select(dplyr::any_of(c(pars_BB, ".chain", ".iteration"))) %>%
   as_draws_array() %>%
   summarise_draws(rhat)
 ```
 
 
 ```{r}
-manaus_2w_updated_draws_df %>% 
-  select(one_of(c(pars,".chain"))) %>%
+manaus_2w_BB_updated_draws_df %>% 
+  select(one_of(c(pars_BB,".chain"))) %>%
   mutate(.chain = as.factor(.chain)) %>%
   group_by(.chain) %>%
   summarise(across(everything(), ~ median(.), .names = "{col}"))
 
-manaus_2w_updated_draws_df %>% 
-  select(one_of(c(pars_interest,".chain","log10_ifr1_intercept"))) %>%
+manaus_2w_BB_updated_draws_df %>% 
+  select(one_of(c(pars_interest_BB,".chain","log10_ifr1_intercept"))) %>%
   select(-".chain") %>%
   pivot_longer(
     cols = everything(),
@@ -194,16 +194,16 @@ manaus_2w_updated_draws_df %>%
 ```
 
 ```{r}
-manaus_2w_updated_draws_df %>%
+manaus_2w_BB_updated_draws_df %>%
   slice_max(lp__, n = 1) %>%
-  select(one_of(c(pars))) %>%
+  select(one_of(c(pars_BB))) %>%
   mutate(waning_time = 100 / w_raw)
 ```
 
 
 ## beta
 ```{r, fig.width=14}
-beta_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
+beta_manaus_2w_BB_updated_draws_df <- manaus_2w_BB_updated_draws_df %>%
   select(.chain, matches("^beta")) %>%
   mutate(simulation = row_number(),
          .chain = as.factor(.chain)) %>%
@@ -214,12 +214,12 @@ beta_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
 
 
 
-beta_manaus_2w_updated_draws_df %>%
+beta_manaus_2w_BB_updated_draws_df %>%
   ggplot() +
   geom_density(aes(x=value, fill = parameter, color=.chain), alpha = 0.2) +
   scale_x_continuous(
     limits = c(
-      min(range(beta_manaus_2w_updated_draws_df$value, na.rm = TRUE))-0.01,                       max(range(beta_manaus_2w_updated_draws_df$value, na.rm = TRUE))+0.01
+      min(range(beta_manaus_2w_BB_updated_draws_df$value, na.rm = TRUE))-0.01,                       max(range(beta_manaus_2w_BB_updated_draws_df$value, na.rm = TRUE))+0.01
     )
   ) +
   theme_bw()
@@ -227,7 +227,7 @@ beta_manaus_2w_updated_draws_df %>%
 
 ## ifr
 ```{r}
-ifr_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
+ifr_manaus_2w_BB_updated_draws_df <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^ifr")) %>%
   mutate(simulation = row_number()) %>%
   pivot_longer(cols = matches("^ifr"), 
@@ -249,13 +249,13 @@ ifr_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
     AGEGROUP = factor(AGEGROUP, levels = agebin70_10y_levels),
   ) 
 
-ifr_manaus_2w_updated_draws_df
+ifr_manaus_2w_BB_updated_draws_df
 
 ```
 
 
 ```{r, fig.width=14}
-ifr_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
+ifr_manaus_2w_BB_updated_draws_df <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^ifr")) %>%
   mutate(simulation = row_number()) %>%
   pivot_longer(cols = matches("^ifr"), 
@@ -277,13 +277,13 @@ ifr_manaus_2w_updated_draws_df <- manaus_2w_updated_draws_df %>%
     AGEGROUP = factor(AGEGROUP, levels = agebin70_10y_levels),
   ) 
 
-ifr_manaus_2w_updated_draws_df %>%
+ifr_manaus_2w_BB_updated_draws_df %>%
   ggplot(aes(x=AGEGROUP)) +
   geom_line(aes(y=value, group = interaction(simulation,parameter), colour = parameter), alpha = 0.1) +
   labs(x = "Agegroup", y = "Predicted ifr") +
   theme_bw()
 
-ifr_manaus_2w_updated_draws_df %>%
+ifr_manaus_2w_BB_updated_draws_df %>%
   ggplot(aes(x=AGEGROUP)) +
   geom_line(aes(y=value, group = interaction(simulation, parameter), colour = parameter), alpha = 0.05) +
   labs(x = "Agegroup", y = "Predicted ifr") +
@@ -322,7 +322,7 @@ agebin70_10y_levels
 ## states
 ### Hospdeaths
 ```{r}
-manaus_2w_simp_hospdeaths_predictions <- manaus_2w_updated_draws_df %>%
+manaus_2w_BB_hospdeaths_predictions <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^simulated_hospdeaths|^expected_hospdeaths")) %>%
   summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
                                       q50 = ~quantile(., 0.50, na.rm = TRUE), 
@@ -352,7 +352,7 @@ manaus_2w_simp_hospdeaths_predictions <- manaus_2w_updated_draws_df %>%
     state = factor(state, levels = c("expected_hospdeaths","simulated_hospdeaths"))
   ) 
 
-manaus_2w_simp_hospdeaths_predictions_with_data <- manaus_2w_simp_hospdeaths_predictions %>%
+manaus_2w_BB_hospdeaths_predictions_with_data <- manaus_2w_BB_hospdeaths_predictions %>%
   select(date, state, q50, AGEGROUP) %>%
   rbind(data_hospdeaths %>% 
           rename(q50 = count,
@@ -361,18 +361,18 @@ manaus_2w_simp_hospdeaths_predictions_with_data <- manaus_2w_simp_hospdeaths_pre
           filter(date >= set_start_date,
                  date <= set_end_date)
         ) %>%
-  left_join(manaus_2w_simp_hospdeaths_predictions) 
+  left_join(manaus_2w_BB_hospdeaths_predictions) 
 
-manaus_2w_simp_hospdeaths_predictions_with_data %>%
+manaus_2w_BB_hospdeaths_predictions_with_data %>%
   filter(state == "data_hospdeaths")
 
-manaus_2w_simp_hospdeaths_predictions_with_data %>%
+manaus_2w_BB_hospdeaths_predictions_with_data %>%
   filter(state == "expected_hospdeaths")
 ```
 
 #### plots
 ```{r, fig.width = 14}
-manaus_2w_simp_hospdeaths_predictions_with_data %>%
+manaus_2w_BB_hospdeaths_predictions_with_data %>%
   mutate(AGEGROUP = factor(AGEGROUP, levels = rev(levels(AGEGROUP)))) %>%
   ggplot(aes(x = date)) +
   
@@ -391,7 +391,7 @@ manaus_2w_simp_hospdeaths_predictions_with_data %>%
 
 
 ```{r, fig.width = 28}
-manaus_2w_simp_hospdeaths_predictions_with_data %>%
+manaus_2w_BB_hospdeaths_predictions_with_data %>%
   #mutate(AGEGROUP = factor(AGEGROUP, levels = rev(levels(AGEGROUP)))) %>%
   ggplot(aes(x = date)) +
   
@@ -431,7 +431,7 @@ manaus_2w_simp_hospdeaths_predictions_with_data %>%
 
 ### Sero
 ```{r}
-manaus_2w_simp_sero_predictions <- manaus_2w_updated_draws_df %>%
+manaus_2w_BB_sero_predictions <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^expected_serodata|^simulated_serodata")) %>%
   summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
                                       q50 = ~quantile(., 0.50, na.rm = TRUE), 
@@ -466,7 +466,7 @@ manaus_2w_simp_sero_predictions <- manaus_2w_updated_draws_df %>%
             ) %>%
   left_join(stan_seroprevalence_data %>% select(median_date, AGEGROUP, SampleSize))
 
-manaus_2w_simp_sero_predictions_data <- manaus_2w_simp_sero_predictions %>%
+manaus_2w_BB_sero_predictions_data <- manaus_2w_BB_sero_predictions %>%
   select(state, AGEGROUP, q50, median_date, SampleSize) %>%
   rbind(stan_seroprevalence_data  %>%
           ungroup() %>%
@@ -475,13 +475,13 @@ manaus_2w_simp_sero_predictions_data <- manaus_2w_simp_sero_predictions %>%
           mutate(state = as.factor("data_sero")) %>%
           select(state, AGEGROUP, q50, median_date, SampleSize)
   ) %>%
-  left_join(manaus_2w_simp_sero_predictions)
+  left_join(manaus_2w_BB_sero_predictions)
 
-manaus_2w_simp_sero_predictions_data 
+manaus_2w_BB_sero_predictions_data 
 ```
 
 ```{r, fig.width=28}
-manaus_2w_simp_sero_predictions_data %>%
+manaus_2w_BB_sero_predictions_data %>%
   mutate(AGEGROUP = factor(AGEGROUP, levels = rev(levels(AGEGROUP)))) %>%
   ggplot(aes(x = median_date)) +
   
@@ -499,7 +499,7 @@ manaus_2w_simp_sero_predictions_data %>%
   facet_wrap(~AGEGROUP, scales = "free_y") +
   theme_bw() 
 
-manaus_2w_simp_sero_predictions_data %>%
+manaus_2w_BB_sero_predictions_data %>%
   mutate(AGEGROUP = factor(AGEGROUP, levels = rev(levels(AGEGROUP)))) %>%
   ggplot(aes(x = median_date)) +
   
@@ -543,7 +543,7 @@ manaus_2w_simp_sero_predictions_data %>%
 
 ### Strain frequency
 ```{r}
-manaus_2w_simp_phylo_predictions <- manaus_2w_updated_draws_df %>%
+manaus_2w_BB_phylo_predictions <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^expected_phylodata|^simulated_phylodata")) %>%
   summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
                                       q50 = ~quantile(., 0.50, na.rm = TRUE), 
@@ -563,19 +563,19 @@ manaus_2w_simp_phylo_predictions <- manaus_2w_updated_draws_df %>%
               select(date, time_index, number)
             ) 
 
-manaus_2w_simp_phylo_predictions_data <- manaus_2w_simp_phylo_predictions %>%
+manaus_2w_BB_phylo_predictions_data <- manaus_2w_BB_phylo_predictions %>%
   select(state, date, q50, number) %>%
   rbind(strain_frequency  %>%
           rename(q50 = positive) %>%
           mutate(state = as.factor("data_phylo"))
   ) %>%
-  left_join(manaus_2w_simp_phylo_predictions)
+  left_join(manaus_2w_BB_phylo_predictions)
 
-manaus_2w_simp_phylo_predictions_data 
+manaus_2w_BB_phylo_predictions_data 
 ```
 
 ```{r, fig.width = 14}
-manaus_2w_simp_phylo_predictions_data %>%
+manaus_2w_BB_phylo_predictions_data %>%
   ggplot(aes(x = date)) +
   
   geom_ribbon(data = . %>% filter(state == "simulated_phylodata"), aes(y= q50/number, ymin = q05/number, ymax = q95/number), alpha = 0.2) +
@@ -598,7 +598,7 @@ manaus_2w_simp_phylo_predictions_data %>%
     width = 2, linewidth = 1
   ) +
   labs(x = "date", y = "Frequency", size = "Samples") +
-  scale_x_continuous(breaks = unique(manaus_2w_simp_phylo_predictions_data$date)) +
+  scale_x_continuous(breaks = unique(manaus_2w_BB_phylo_predictions_data$date)) +
   #facet_wrap(~AGEGROUP, scales = "free_y") +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 90))
@@ -606,7 +606,7 @@ manaus_2w_simp_phylo_predictions_data %>%
 
 ### ODE 
 ```{r}
-manaus_2w_simp_sims <- manaus_2w_updated_draws_df %>%
+manaus_2w_BB_sims <- manaus_2w_BB_updated_draws_df %>%
   select(matches("^Waned|^Recovered|^Susceptible|^Infected|^total_N")) %>%
   summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
                                       q50 = ~quantile(., 0.50, na.rm = TRUE), 
@@ -631,7 +631,7 @@ manaus_2w_simp_sims <- manaus_2w_updated_draws_df %>%
 
 #### plot
 ```{r, fig.width=14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   #filter(str_detect(state,"Susceptible")) %>%
   
   #filter(date > "2020-07-01" & date < "2020-12-01") %>%
@@ -672,13 +672,13 @@ manaus_2w_simp_sims %>%
 ```
 
 ```{r, fig.width=28, fig.height=20}
-totals <- manaus_2w_simp_sims %>%
+totals_BB <- manaus_2w_BB_sims %>%
   filter(state == "total_N") %>%
   select(date, AGEGROUP, q50_total = q50)
 
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   filter(state != "total_N", state != "Waned2") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   mutate(q50_prop = q50 / q50_total) %>%
   
   mutate(AGEGROUP = factor(AGEGROUP#, 
@@ -726,23 +726,23 @@ manaus_2w_simp_sims %>%
 
 ```{r}
 #Per age group
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   filter(state != "total_N") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   mutate(q50_prop = q50 / q50_total) %>%
   filter(state == "Susceptible")
 
 #Overall
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   filter(state != "total_N") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   group_by(date, state) %>%
   summarize(q50_prop = sum(q50) / sum(q50_total)) %>%
   filter(state == "Susceptible")
 
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   filter(state != "total_N") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   group_by(date, state) %>%
   summarize(q50_prop = sum(q50) / sum(q50_total), .groups = "drop") %>%
   filter(state == "Waned1") %>%
@@ -756,7 +756,7 @@ manaus_2w_simp_sims %>%
 
 
 ```{r, fig.width = 14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   ggplot(aes(x = date)) +
   geom_point(aes(y = q50, color=AGEGROUP)) +
   geom_line(aes(y = q50, color=AGEGROUP), linewidth = .8) +
@@ -795,11 +795,11 @@ manaus_2w_simp_sims %>%
 ```
 
 ```{r}
-manaus_2w_simp_sims
+manaus_2w_BB_sims
 ```
 
 ```{r, fig.width=14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   mutate(N = rowSums(select(., all_of(simstates)))
@@ -814,7 +814,7 @@ manaus_2w_simp_sims %>%
   scale_y_continuous(limits = c(0,1)) +
   theme_bw() 
 
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   mutate(N = rowSums(select(., all_of(simstates)))
@@ -835,7 +835,7 @@ manaus_2w_simp_sims %>%
 
 #### Reinfected
 ```{r, fig.width=14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   group_by(AGEGROUP) %>%
@@ -846,7 +846,7 @@ manaus_2w_simp_sims %>%
 
 
 ```{r}
-manaus_2w_simp_sims_wide_q50 <- manaus_2w_simp_sims %>%
+manaus_2w_BB_sims_wide_q50 <- manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   arrange(date) %>%
@@ -860,15 +860,15 @@ manaus_2w_simp_sims_wide_q50 <- manaus_2w_simp_sims %>%
          p_remaining = final_q50 / max_q50 * 100) %>%
   ungroup()
 
-manaus_2w_simp_sims_wide_q50 #%>%
+manaus_2w_BB_sims_wide_q50 #%>%
   #select(AGEGROUP, final_q50, reinfected, p_reinfected, p_remaining)
 
-manaus_2w_simp_sims_wide_q50 %>%
+manaus_2w_BB_sims_wide_q50 %>%
   summarise(p_reinfected_weighted_average = sum(reinfected) / sum(max_q50))
 ```
 
 ```{r, fig.width=14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   mutate(N = rowSums(select(., all_of(simstates))),
@@ -900,7 +900,7 @@ manaus_2w_simp_sims %>%
 
 
 ```{r, fig.width=14}
-manaus_2w_simp_sims %>%
+manaus_2w_BB_sims %>%
   select(date, state, AGEGROUP, q50) %>%
   pivot_wider(names_from = state, values_from = q50) %>% 
   mutate(N = rowSums(select(., all_of(simstates))),
@@ -932,7 +932,7 @@ manaus_2w_simp_sims %>%
 
 #### Cumulative deaths
 ```{r}
-manaus_2w_simp_hospdeaths_with_CF <-manaus_2w_updated_draws_df %>%
+manaus_2w_BB_hospdeaths_with_CF <-manaus_2w_BB_updated_draws_df %>%
   select(matches("simulated_hospdeaths|expected_hospdeaths")) %>%
   summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
                                       q50 = ~quantile(., 0.50, na.rm = TRUE), 
@@ -962,7 +962,7 @@ manaus_2w_simp_hospdeaths_with_CF <-manaus_2w_updated_draws_df %>%
     state = as.factor(state)
   ) 
 
-manaus_2w_simp_hospdeaths_with_CF_with_data <- manaus_2w_simp_hospdeaths_with_CF %>%
+manaus_2w_BB_hospdeaths_with_CF_with_data <- manaus_2w_BB_hospdeaths_with_CF %>%
   select(date, state, q50, AGEGROUP) %>%
   rbind(data_hospdeaths %>% 
           rename(q50 = count,
@@ -970,11 +970,11 @@ manaus_2w_simp_hospdeaths_with_CF_with_data <- manaus_2w_simp_hospdeaths_with_CF
           mutate(state = "data_hospdeaths") %>%
           filter(date <= set_end_date)
         ) %>%
-  left_join(manaus_2w_simp_hospdeaths_with_CF) 
+  left_join(manaus_2w_BB_hospdeaths_with_CF) 
 ```
 
 ```{r}
-manaus_2w_simp_hospdeaths_with_CF_with_data_cumulative <- manaus_2w_simp_hospdeaths_with_CF_with_data %>%
+manaus_2w_BB_hospdeaths_with_CF_with_data_cumulative <- manaus_2w_BB_hospdeaths_with_CF_with_data %>%
   ungroup() %>%
   group_by(date, state, AGEGROUP) %>%
   #summarise(
@@ -991,12 +991,12 @@ manaus_2w_simp_hospdeaths_with_CF_with_data_cumulative <- manaus_2w_simp_hospdea
   ) %>%
   ungroup()
 
-manaus_2w_simp_hospdeaths_with_CF_with_data_cumulative
+manaus_2w_BB_hospdeaths_with_CF_with_data_cumulative
 ```
 
 
 ```{r, fig.width = 14}
-manaus_2w_simp_hospdeaths_with_CF_with_data_cumulative %>%
+manaus_2w_BB_hospdeaths_with_CF_with_data_cumulative %>%
   #filter(state == "CF00_expected_hospdeaths") %>%
   ggplot(aes(x = date, color = AGEGROUP, fill = AGEGROUP)) +
   
@@ -1026,49 +1026,49 @@ data_stan_Manaus_2w_updated_strainfreq$demography
 ```
 
 ```{r}
-seroprev_unadjusted <- manaus_2w_simp_sero_predictions %>% 
+seroprev_unadjusted_BB <- manaus_2w_BB_sero_predictions %>% 
   filter(state == "expected_serodata", month == 6) %>%
   select(AGEGROUP, q50, SampleSize) %>%
   reframe(seroprev = q50/SampleSize) %>%
   pull(seroprev)
 
-seroprev_unadjusted
+seroprev_unadjusted_BB
 ```
 
 ```{r}
-susceptible_june <- manaus_2w_simp_sims %>%
+susceptible_june_BB <- manaus_2w_BB_sims %>%
   filter(state == "Susceptible", date == "2020-06-10") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   mutate(q50_prop = q50 / q50_total) %>%
   pull(q50_prop)
 
-susceptible_october <- manaus_2w_simp_sims %>%
+susceptible_october_BB <- manaus_2w_BB_sims %>%
   filter(state == "Susceptible", date == "2020-10-14") %>%
-  left_join(totals, by = c("date", "AGEGROUP")) %>%
+  left_join(totals_BB, by = c("date", "AGEGROUP")) %>%
   mutate(q50_prop = q50 / q50_total) %>%
   pull(q50_prop)
 ```
 
 
 ```{r}
-log10_IFR <- -7:0
-intercept <-  -1.1828
-slope <- 0.524
+log10_IFR_BB <- -7:0
+intercept_BB <-  -1.1828
+slope_BB <- 0.524
 
-IFR <- 10^(intercept + slope*log10_IFR)
+IFR_BB <- 10^(intercept_BB + slope_BB*log10_IFR_BB)
 
 weighted.mean(
-  x = IFR[2:7], 
-  w = data_stan_Manaus_2w_updated_strainfreq$demography[2:7]*seroprev_unadjusted
+  x = IFR_BB[2:7], 
+  w = data_stan_Manaus_2w_updated_strainfreq$demography[2:7]*seroprev_unadjusted_BB
 )
 
 weighted.mean(
-  x = IFR, 
-  w = data_stan_Manaus_2w_updated_strainfreq$demography*(1-susceptible_june)
+  x = IFR_BB, 
+  w = data_stan_Manaus_2w_updated_strainfreq$demography*(1-susceptible_june_BB)
 )
 
 weighted.mean(
-  x = IFR, 
-  w = data_stan_Manaus_2w_updated_strainfreq$demography*(1-susceptible_october)
+  x = IFR_BB, 
+  w = data_stan_Manaus_2w_updated_strainfreq$demography*(1-susceptible_october_BB)
 )
 ```
