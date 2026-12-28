@@ -3291,3 +3291,760 @@ save_plos(
 )
 ```
 
+
+
+# Figure S5 Beta-binomial model fit
+## top
+### a
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN/2}
+Figure_S5a <- list()
+
+agegroups_S5a <- unique(
+  as.character(
+    manaus_2w_BB_hospdeaths_predictions_with_data$AGEGROUP
+  )
+)
+
+for (agegroup in agegroups_S5a) {
+
+  df_age <- manaus_2w_BB_hospdeaths_predictions_with_data %>%
+    filter(AGEGROUP == agegroup)
+
+  Figure_S5a_subplot <- ggplot(df_age, aes(x = date)) +
+
+    # Simulated hospital deaths
+    geom_ribbon(
+      data = df_age %>%
+        filter(state == "simulated_hospdeaths"),
+      aes(
+        ymin = q05,
+        ymax = q95,
+        fill = AGEGROUP
+      ),
+      alpha = 0.2
+    ) +
+
+    # Observed hospital deaths
+    geom_point(
+      data = df_age %>%
+        filter(state == "data_hospdeaths"),
+      aes(
+        y = q50,
+        colour = AGEGROUP
+      ),
+      size = 0.4
+    ) +
+    
+    # Expected hospital deaths
+    geom_ribbon(
+      data = df_age %>%
+        filter(state == "expected_hospdeaths"),
+      aes(
+        ymin = q05,
+        ymax = q95,
+        fill = AGEGROUP,
+        colour = AGEGROUP
+      ),
+      alpha = 0.3,
+      linewidth = 0.2
+    ) +
+
+    geom_line(
+      data = df_age %>%
+        filter(state == "expected_hospdeaths"),
+      aes(y = q50),
+      linewidth = 0.4
+    ) +
+
+    scale_colour_manual(values = color_to_age_map) +
+    scale_fill_manual(values = color_to_age_map) +
+
+    scale_x_date(
+      date_breaks = "1 month",
+      limits = as.Date(c("2020-03-01", "2021-05-01")),
+      expand = c(0, 0),
+      labels = function(x) {
+        m <- format(x, "%m")
+        y <- format(x, "%y")
+
+        ifelse(
+          x == as.Date("2020-03-01"),
+          "Mar\n20",
+          ifelse(
+            m == "01",
+            paste0("Jan\n", y),
+            ifelse(
+              m %in% c("03", "05", "07", "09", "11"),
+              format(x, "%b"),
+              ""
+            )
+          )
+        )
+      }
+    ) +
+
+    scale_y_continuous(
+      expand = c(0, 0)
+    ) +
+
+    labs(
+      x = NULL,
+      y = "Hospital deaths"
+    ) +
+
+    # One age-group label per subplot
+    geom_text(
+      aes(label = AGEGROUP, x = (min(date) + (max(date) - min(date))/2)), 
+      y = Inf, 
+      vjust = 1.5, 
+      family = BASE_FAM,
+      size = font_pt("small") / ggplot2::.pt,
+      check_overlap = TRUE) + 
+
+    theme_pub +
+
+    theme(
+      legend.position = "none",
+      axis.title.x = element_blank(),
+      plot.margin = margin(
+        t = 0, r = 1, b = 0, l = 0,
+        unit = "pt"
+      )
+    )
+
+  Figure_S5a[[agegroup]] <- Figure_S5a_subplot
+}
+
+# Retain the original ordering
+Figure_S5a <- unname(Figure_S5a[agegroups_S5a])
+
+stopifnot(length(Figure_S5a) == 8L)
+
+# Only the middle-left subplot needs the y-axis title
+for (i in setdiff(seq_along(Figure_S5a), 4)) {
+  Figure_S5a[[i]] <- Figure_S5a[[i]] +
+    theme(axis.title.y = element_blank())
+}
+
+for(i in c(1,2,3,5,6,7,8) ) {
+  Figure_S5a[[i]] <- Figure_S5a[[i]] +
+    theme(
+      axis.title.y = element_blank()
+    )
+}
+
+for(i in 6:8 ) {
+  Figure_S5a[[i]] <- Figure_S5a[[i]] +
+    theme(
+      plot.margin = margin(0, r=8, 0, 0, "pt"),
+    )
+}
+
+for(i in 1:3 ) {
+  Figure_S5a[[i]] <- Figure_S5a[[i]] +
+    theme(
+      plot.margin = margin(t=4, 0, 0, 0, "pt"),
+    )
+}
+
+
+
+for(i in 1:5) {
+  Figure_S5a[[i]] <- Figure_S5a[[i]] +
+    theme(
+      axis.title.x = element_blank(),
+      axis.text.x  = element_blank(),
+      axis.ticks.x = element_blank(),
+      axis.line.x  = element_blank(),
+      axis.ticks.length.x = unit(0, "pt")
+    )
+}
+
+# Preview
+Figure_S5a_top <- cowplot::plot_grid(
+  plotlist = Figure_S5a,
+  ncol = 3,
+  align = "hv",
+  axis = "lb"
+)
+
+Figure_S5a_top
+```
+### c
+```{r, fig.width=FIG_WIDTH_IN/3, fig.height=FIG_WIDTH_IN/5}
+Figure_S5c <- manaus_2w_BB_phylo_predictions_data %>%
+  ggplot(aes(x = date)) +
+
+  # Simulated phylogenetic data
+  geom_ribbon(
+    data = . %>%
+      filter(state == "simulated_phylodata"),
+    aes(
+      ymin = q05 / number,
+      ymax = q95 / number
+    ),
+    alpha = 0.2
+  ) +
+  
+  # Observed lineage frequencies
+  geom_point(
+    data = . %>%
+      filter(state == "data_phylo"),
+    aes(
+      y = q50 / number,
+      size = number
+    )
+  ) +
+
+  # Expected phylogenetic data
+  geom_ribbon(
+    data = . %>%
+      filter(state == "expected_phylodata"),
+    aes(
+      ymin = q05 / number,
+      ymax = q95 / number
+    ),
+    alpha = 0.4
+  ) +
+
+  geom_line(
+    data = . %>%
+      filter(state == "expected_phylodata"),
+    aes(y = q50 / number),
+    linewidth = 0.4,
+    colour = "black"
+  ) +
+
+  scale_x_date(
+    date_breaks = "1 month",
+    limits = as.Date(c("2020-05-01", "2021-01-10")),
+    expand = c(0, 0),
+    labels = function(x) {
+      m <- format(x, "%m")
+      y <- format(x, "%y")
+
+      ifelse(
+        x == as.Date("2020-05-01"),
+        "May\n20",
+        ifelse(
+          m == "01",
+          paste0("Jan\n", y),
+          ifelse(
+            m %in% c("03", "05", "07", "09", "11"),
+            format(x, "%b"),
+            ""
+          )
+        )
+      )
+    }
+  ) +
+
+  scale_y_continuous(
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.25),
+    labels = function(x) x * 100,
+    expand = c(0, 0)
+  ) +
+
+  scale_size_continuous(
+    limits = c(1, 50),
+    breaks = c(1, 10, 25, 50),
+    range = c(0.2, 1.5)
+  ) +
+
+  labs(
+    x = NULL,
+    y = "P.1 (%)",
+    size = "Sample size"
+  ) +
+
+  theme_pub +
+
+  theme(
+    legend.position = "right",
+    plot.margin = margin(
+      t = 8, r = 0, b = 0, l = 4,
+      unit = "pt"
+    )
+  )
+
+Figure_S5c
+```
+
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN/2}
+
+aligned_S5a_final <- cowplot::align_plots(
+  Figure_S5a[[1]], Figure_S5a[[2]], Figure_S5a[[3]],
+  Figure_S5a[[4]], Figure_S5a[[5]], Figure_S5a[[6]],
+  Figure_S5a[[7]], Figure_S5a[[8]],
+  align = "hv",
+  axis = "tlbr"
+)
+
+for(i in 1:8){
+  Figure_S5a[[i]] <- aligned_S5a_final[[i]]
+}
+
+Figure_S5_top <- plot_grid(
+  plot_grid(Figure_S5a[[1]], Figure_S5a[[2]], Figure_S5a[[3]], ncol = 3),
+  plot_grid(Figure_S5a[[4]], Figure_S5a[[5]], Figure_S5a[[6]], ncol = 3),
+  plot_grid(
+    plot_grid(Figure_S5a[[7]], Figure_S5a[[8]]), 
+    Figure_S5c, ncol = 2, rel_widths = c(2,1),
+    labels = c("", "C"),   
+    label_size = font_pt("panel"),
+    label_fontfamily = BASE_FAM,
+    label_fontface = "bold",
+    label_x = 0,
+    label_y = 1,
+    hjust = 0,
+    vjust = 1
+  ),
+  ncol = 1
+)
+
+Figure_S5_top
+```
+
+## bottom
+### b
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN/2}
+Figure_S5b <- manaus_2w_BB_sero_predictions_data %>%
+  mutate(
+    AGEGROUP = case_when(
+      AGEGROUP == "[70,inf]" ~ "70+",
+      AGEGROUP == "[70+]" ~ "70+",
+      TRUE ~ sub("\\]", ")", AGEGROUP)
+    )
+  ) %>%
+
+  ggplot(aes(x = median_date)) +
+
+  # Simulated seroprevalence
+  geom_ribbon(
+    data = . %>%
+      filter(state == "simulated_serodata"),
+    aes(
+      ymin = q05 / SampleSize,
+      ymax = q95 / SampleSize,
+      fill = AGEGROUP
+    ),
+    alpha = 0.2
+  ) +
+  
+  # Observed seroprevalence
+  geom_point(
+    data = . %>%
+      filter(state == "data_sero"),
+    aes(
+      y = q50 / SampleSize,
+      colour = AGEGROUP,
+      size = SampleSize
+    )
+  ) +
+
+  # Expected seroprevalence
+  geom_ribbon(
+    data = . %>%
+      filter(state == "expected_serodata"),
+    aes(
+      ymin = q05 / SampleSize,
+      ymax = q95 / SampleSize,
+      fill = AGEGROUP,
+      colour = AGEGROUP
+    ),
+    alpha = 0.3,
+    linewidth = 0.2
+  ) +
+
+  geom_line(
+    data = . %>%
+      filter(state == "expected_serodata"),
+    aes(y = q50 / SampleSize),
+    linewidth = 0.4
+  ) +
+
+  geom_text(
+      aes(label = AGEGROUP, x = (min(median_date) + (max(median_date) - min(median_date))/2)),
+      y = Inf,
+      vjust = 1.5,
+      family = BASE_FAM,
+      size = font_pt("small") / ggplot2::.pt,
+      check_overlap = TRUE
+    ) +
+  
+  scale_x_date(
+    date_breaks = "1 month",
+    limits = c(as.Date("2020-03-01"), NA),
+    expand = c(0, 0),
+    labels = function(x) {
+      m <- format(x, "%m")
+      y <- format(x, "%y")
+
+      ifelse(
+        x == as.Date("2020-03-01"),
+        "Mar\n20",
+        ifelse(
+          m == "01",
+          paste0("Jan\n", y),
+          ifelse(
+            m %in% c("03", "05", "07", "09", "11"),
+            format(x, "%b"),
+            ""
+          )
+        )
+      )
+    }
+  ) +
+
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.03)),
+    labels = function(x) x * 100
+  ) +
+
+  scale_colour_manual(
+    values = color_to_age_map
+  ) +
+
+  scale_fill_manual(
+    values = color_to_age_map
+  ) +
+
+  scale_size_continuous(
+    range = c(0.2, 1.5),
+    name = "Sample size"
+  ) +
+
+  facet_wrap(
+    ~AGEGROUP,
+    scales = "free_y"
+  ) +
+
+  guides(
+    size = guide_legend(
+      title = "Sample size",
+      override.aes = list(colour = "black")
+    ),
+    colour = "none",
+    fill = "none"
+  ) +
+
+  labs(
+    x = NULL,
+    y = "Seroprevalence (%)"
+  ) +
+
+  theme_pub +
+
+  theme(
+    # Compact facet layout
+    panel.spacing = grid::unit(6, "pt"),
+
+    # Age-group labels
+    strip.placement = "inside",
+    strip.text = element_blank(),
+    strip.background = element_blank(),
+
+    legend.position = "right",
+
+    plot.margin = margin(
+      t = 8, r = 0, b = 0, l = 8,
+      unit = "pt"
+    )
+  )
+
+Figure_S5b
+```
+
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN/2}
+Figure_S5 <- cowplot::plot_grid(
+  Figure_S5_top,
+  Figure_S5b,
+  ncol = 1,
+  rel_heights = c(3, 2),
+  labels = c("A", "B"),
+  label_size = font_pt("panel"),
+  label_fontfamily = BASE_FAM,
+  label_fontface = "bold",
+  label_x = 0,
+  label_y = 1,
+  hjust = 0,
+  vjust = 1
+)
+
+Figure_S5
+```
+
+```{r}
+save_plos(
+  plot = Figure_S5,
+  filename = "PDF/FigS5",
+  width_cm = in_to_cm(FIG_WIDTH_IN),
+  aspect = 0.7,
+  dpi = EXPORT_DPI,
+  formats = "pdf",
+  overwrite = TRUE
+)
+```
+
+
+# Figure S6 Additional counterfactual scenarios
+```{r}
+# MAP trajectories from 04_Manaus_2w_counterfactuals.Rmd.
+states_S6 <- c(
+  "data_hospdeaths",
+  "expected_hospdeaths",
+  "noB1_expected_hospdeaths",
+  "beta2re1_expected_hospdeaths",
+  "ifr2re1_expected_hospdeaths",
+  "both1_expected_hospdeaths",
+  "beta2eq1_expected_hospdeaths",
+  "ifr2eq1_expected_hospdeaths",
+  "botheq1_expected_hospdeaths"
+)
+
+colors_S6 <- setNames(
+  c("#D55E00", "#000000", "#56B4E9", "#009E73", "#CC79A7",
+    "#E69F00", "#0072B2", "#882255", "#999999"),
+  states_S6
+)
+
+linetypes_S6 <- setNames(
+  c(rep("solid", 3), rep("dashed", 6)),
+  states_S6
+)
+
+labels_S6 <- expression(
+  "Data",
+  "Model",
+  "No B.1",
+  sigma[beta*",2"] == 1,
+  sigma[theta*",2"] == 1,
+  paste(sigma[beta*",2"] == 1, ", ", sigma[theta*",2"] == 1),
+  sigma[beta*",2"] == sigma[beta*",1"],
+  sigma[theta*",2"] == sigma[theta*",1"],
+  paste(sigma[beta*",2"] == sigma[beta*",1"], ", ",
+        sigma[theta*",2"] == sigma[theta*",1"])
+)
+
+agegroups_S6 <- c(
+  paste0("[", seq(0, 60, by = 10), ",", seq(10, 70, by = 10), ")"),
+  "70+"
+)
+
+Figure_S6_data <- CF_hospdeaths_predictions_cumulative_plot %>%
+  filter(state %in% states_S6) %>%
+  mutate(
+    state = factor(state, levels = states_S6),
+    AGEGROUP = case_when(
+      AGEGROUP %in% c("[70,inf]", "[70+]") ~ "70+",
+      TRUE ~ sub("\\]", ")", as.character(AGEGROUP))
+    ),
+    AGEGROUP = factor(AGEGROUP, levels = agegroups_S6)
+  ) %>%
+  ungroup()
+
+# Guard against double counting or silently missing age groups/scenarios.
+stopifnot(
+  setequal(as.character(unique(Figure_S6_data$state)), states_S6),
+  !anyNA(Figure_S6_data$AGEGROUP),
+  !anyNA(Figure_S6_data$date),
+  !anyNA(Figure_S6_data$q50),
+  !anyNA(Figure_S6_data$cum_q50),
+  anyDuplicated(Figure_S6_data[c("date", "state", "AGEGROUP")]) == 0L
+)
+
+# Sum daily and cumulative deaths across the eight age groups.
+# These are MAP trajectories, not posterior uncertainty intervals.
+Figure_S6_aggregated <- Figure_S6_data %>%
+  group_by(date, state) %>%
+  summarise(
+    n_agegroups = n_distinct(AGEGROUP),
+    q50 = sum(q50),
+    cum_q50 = sum(cum_q50),
+    .groups = "drop"
+  )
+
+stopifnot(all(Figure_S6_aggregated$n_agegroups == length(agegroups_S6)))
+
+Figure_S6c_labels <- Figure_S6_data %>%
+  group_by(AGEGROUP) %>%
+  summarise(
+    date = as.Date("2020-03-01") +
+      (max(date) - as.Date("2020-03-01")) / 2,
+    .groups = "drop"
+  )
+
+scales_S6 <- list(
+  scale_colour_manual(
+    values = colors_S6,
+    breaks = states_S6,
+    labels = labels_S6,
+    name = NULL
+  ),
+  scale_linetype_manual(
+    values = linetypes_S6,
+    breaks = states_S6,
+    labels = labels_S6,
+    name = NULL
+  ),
+  scale_x_date(
+    date_breaks = "2 months",
+    date_minor_breaks = "1 month",
+    expand = c(0, 0),
+    limits = c(as.Date("2020-03-01"), NA),
+    labels = scales::label_date_short(format = c("%y", "%b"))
+  ),
+  scale_y_continuous(
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.05)),
+    labels = scales::label_number()
+  )
+)
+```
+
+## Top
+### a
+```{r, fig.width=FIG_WIDTH_IN/2, fig.height=FIG_WIDTH_IN/3}
+Figure_S6a <- ggplot(Figure_S6_aggregated, aes(x = date)) +
+  geom_line(
+    aes(y = q50, colour = state, linetype = state),
+    linewidth = 0.45
+  ) +
+  scales_S6 +
+  labs(x = NULL, y = "Aggregated hospital deaths") +
+  theme_pub +
+  theme(
+    legend.position = "none",
+    plot.margin = margin(8, 8, 4, 10, "pt")
+  )
+
+Figure_S6a
+```
+
+### b
+```{r, fig.width=FIG_WIDTH_IN/2, fig.height=FIG_WIDTH_IN/3}
+Figure_S6b <- ggplot(Figure_S6_aggregated, aes(x = date)) +
+  geom_line(
+    aes(y = cum_q50, colour = state, linetype = state),
+    linewidth = 0.45
+  ) +
+  scales_S6 +
+  labs(x = NULL, y = "Cumulative hospital deaths") +
+  theme_pub +
+  theme(
+    legend.position = "none",
+    plot.margin = margin(8, 8, 4, 8, "pt")
+  )
+
+Figure_S6b
+```
+
+## Bottom
+### c
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN*0.7}
+Figure_S6c <- ggplot(Figure_S6_data, aes(x = date)) +
+  geom_line(
+    aes(y = cum_q50, colour = state, linetype = state),
+    linewidth = 0.45
+  ) +
+  scales_S6 +
+  facet_wrap(~AGEGROUP, scales = "free_y", ncol = 3) +
+  geom_text(
+    data = Figure_S6c_labels,
+    aes(x = date, y = Inf, label = AGEGROUP),
+    inherit.aes = FALSE,
+    colour = "black",
+    vjust = 1.5,
+    family = BASE_FAM,
+    size = font_pt("small") / ggplot2::.pt
+  ) +
+  guides(
+    colour = guide_legend(
+      ncol = 2,
+      byrow = TRUE,
+      override.aes = list(
+        linewidth = 0.6,
+        linetype = unname(linetypes_S6)
+      )
+    ),
+    linetype = "none"
+  ) +
+  labs(x = NULL, y = "Cumulative hospital deaths") +
+  theme_pub +
+  theme(
+    panel.spacing = grid::unit(4, "pt"),
+  
+    strip.placement = "inside",
+    strip.text = element_blank(),
+    strip.background = element_blank(),
+  
+    legend.title = element_blank(),
+    legend.position = "inside",
+    legend.position.inside = c(0.99, 0.02),
+    legend.justification = c("right", "bottom"),
+    legend.background = element_blank(),
+    legend.key.width = grid::unit(14, "pt"),
+    legend.key.height = grid::unit(9, "pt"),
+    legend.text = element_text(size = font_pt("small")),
+  
+    plot.margin = margin(l = 4, r = 8, unit = "pt")
+  )
+
+Figure_S6c
+```
+
+```{r, fig.width=FIG_WIDTH_IN, fig.height=FIG_WIDTH_IN*0.9}
+cowplot::set_null_device("cairo")
+Figure_S6_legend <- cowplot::get_legend(Figure_S6c)
+
+Figure_S6_top <- cowplot::plot_grid(
+  Figure_S6a,
+  Figure_S6b,
+  nrow = 1,
+  align = "h",
+  rel_widths = c(1, 1),
+  labels = c("A", "B"),
+  label_size = font_pt("panel"),
+  label_fontfamily = BASE_FAM,
+  label_fontface = "bold",
+  label_x = 0,
+  label_y = 1,
+  hjust = 0,
+  vjust = 1.5
+)
+
+Figure_S6_bottom <- cowplot::plot_grid(
+  Figure_S6c,
+  labels = "C",
+  label_size = font_pt("panel"),
+  label_fontfamily = BASE_FAM,
+  label_fontface = "bold",
+  label_x = 0,
+  label_y = 1,
+  hjust = 0,
+  vjust = 1.5
+)
+
+Figure_S6 <- cowplot::plot_grid(
+  Figure_S6_top,
+  Figure_S6_bottom,
+  ncol = 1,
+  rel_heights = c(1, 2),
+  align = "l"
+)
+
+Figure_S6
+```
+
+```{r}
+save_plos(
+  plot = Figure_S6,
+  filename = "PDF/FigS6",
+  width_cm = in_to_cm(FIG_WIDTH_IN),
+  aspect = 0.7,
+  dpi = EXPORT_DPI,
+  formats = "pdf",
+  overwrite = TRUE
+)
+```
