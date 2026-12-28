@@ -12,6 +12,7 @@ library(posterior)
 library(bayesplot)
 library(tidyverse)
 library(ggplot2)
+library(scales)
 ```
 
 
@@ -19,6 +20,7 @@ library(ggplot2)
 ```{r}
 manaus_model_2w_simp <- cmdstan_model("job/stan/manaus_2w_updated_s1re_strainfreq_RK_NB_survey.stan") 
 manaus_2w_simp_draws_df <- readRDS("job/output/manaus_2w_updated_s1re_strainfreq_RK_NB_survey")
+data_stan_Manaus_2w_strainfreq_survey <- readRDS("job/input/data_stan_Manaus_2w_strainfreq_survey.RDS") 
 ```
 
 #### MAP
@@ -971,4 +973,484 @@ CF_b1_hospdeaths_predictions_cumulative_combined %>%
     panel.grid.minor = element_blank(),  
     strip.background = element_blank()
   ) 
+```
+
+#Extra
+```{r}
+# No strain 1
+CF_noB1 <- posterior_list_2w
+CF_noB1[[1]]$beta1 <- 0
+
+# No reduction in susceptibility to reinfection with strain 2
+# beta2_re = beta2
+CF_beta2re1 <- posterior_list_2w
+CF_beta2re1[[1]]$scalar_beta2_re <- 1
+
+# No reduction in IFR upon reinfection with strain 2
+# scalar_ifr2 = 1
+CF_ifr2re1 <- posterior_list_2w
+CF_ifr2re1[[1]]$scalar_ifr2_raw <- 100
+
+# Both: beta2_re = beta2 AND reinfection IFR = primary-infection IFR
+CF_both1 <- posterior_list_2w
+CF_both1[[1]]$scalar_beta2_re <- 1
+CF_both1[[1]]$scalar_ifr2_raw <- 100
+
+# Strain 2 reinfection susceptibility equal to strain 1
+CF_beta2eq1 <- posterior_list_2w
+CF_beta2eq1[[1]]$scalar_beta2_re <- posterior_list_2w[[1]]$scalar_beta1_re
+
+# Strain 2 reinfection IFR equal to strain 1
+CF_ifr2eq1 <- posterior_list_2w
+CF_ifr2eq1[[1]]$scalar_ifr2_raw <- posterior_list_2w[[1]]$scalar_ifr1_raw
+
+# Both strain 2 reinfection scalars equal to strain 1
+CF_botheq1 <- posterior_list_2w
+CF_botheq1[[1]]$scalar_beta2_re <- posterior_list_2w[[1]]$scalar_beta1_re
+CF_botheq1[[1]]$scalar_ifr2_raw <- posterior_list_2w[[1]]$scalar_ifr1_raw
+```
+
+```{r}
+CF_noB1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_noB1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_beta2re1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_beta2re1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_ifr2re1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_ifr2re1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_both1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_both1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_beta2eq1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_beta2eq1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_ifr2eq1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_ifr2eq1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+
+CF_botheq1_run <- manaus_2w_s1re_strainfreq_RK_NB_survey_CF$sample(
+  data = data_stan_Manaus_2w_strainfreq_survey,
+  init = CF_botheq1,
+  chains = 1,
+  iter_warmup = 0,
+  iter_sampling = 1,
+  seed = 0,
+  fixed_param = TRUE
+)
+```
+
+```{r}
+CF_noB1_draws_df <- CF_noB1_run$draws(format = "df")
+CF_beta2re1_draws_df <- CF_beta2re1_run$draws(format = "df")
+CF_ifr2re1_draws_df  <- CF_ifr2re1_run$draws(format = "df")
+CF_both1_draws_df     <- CF_both1_run$draws(format = "df")
+CF_beta2eq1_draws_df <- CF_beta2eq1_run$draws(format = "df")
+CF_ifr2eq1_draws_df  <- CF_ifr2eq1_run$draws(format = "df")
+CF_botheq1_draws_df   <- CF_botheq1_run$draws(format = "df")
+```
+
+```{r}
+process_CF <- function(draws_df) {
+
+  predictions <- draws_df %>%
+    dplyr::select(matches("expected_hospdeaths")) %>%
+    summarise(across(
+      everything(),
+      list(q50 = ~quantile(., 0.50, na.rm = TRUE))
+    )) %>%
+    pivot_longer(
+      cols = everything(),
+      names_to = c("state[time,AGEGROUP]", ".value"),
+      names_pattern = "(.+)_(q.+)"
+    ) %>%
+    extract(
+      "state[time,AGEGROUP]",
+      into = c("state", "time", "AGEGROUP"),
+      regex = "(.+)\\[(\\d+),(\\d)\\]",
+      convert = TRUE
+    ) %>%
+    mutate(
+      AGEGROUP = case_when(
+        AGEGROUP == 1 ~ agebin70_10y_levels[1],
+        AGEGROUP == 2 ~ agebin70_10y_levels[2],
+        AGEGROUP == 3 ~ agebin70_10y_levels[3],
+        AGEGROUP == 4 ~ agebin70_10y_levels[4],
+        AGEGROUP == 5 ~ agebin70_10y_levels[5],
+        AGEGROUP == 6 ~ agebin70_10y_levels[6],
+        AGEGROUP == 7 ~ agebin70_10y_levels[7],
+        AGEGROUP == 8 ~ agebin70_10y_levels[8]
+      ),
+      AGEGROUP = as.factor(AGEGROUP),
+      date = set_start_date + days(time - 1),
+      state = as.factor(state)
+    )
+
+  predictions %>%
+    group_by(state, AGEGROUP) %>%
+    arrange(date) %>%
+    mutate(cum_q50 = cumsum(q50)) %>%
+    ungroup()
+}
+```
+
+
+```{r}
+CF_noB1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_noB1_draws_df)
+
+CF_beta2re1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_beta2re1_draws_df)
+
+CF_ifr2re1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_ifr2re1_draws_df)
+
+CF_both1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_both1_draws_df)
+
+CF_beta2eq1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_beta2eq1_draws_df)
+
+CF_ifr2eq1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_ifr2eq1_draws_df)
+
+CF_botheq1_hospdeaths_predictions_cumulative <-
+  process_CF(CF_botheq1_draws_df)
+```
+
+```{r}
+CF_hospdeaths_predictions_cumulative_combined <- bind_rows(
+
+  CF_noB1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("noB1_", state)),
+
+  # scalar_beta2_re = 1
+  CF_beta2re1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("beta2re1_", state)),
+
+  # scalar_ifr2 = 1
+  CF_ifr2re1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("ifr2re1_", state)),
+
+  # both strain-2 scalars = 1
+  CF_both1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("both1_", state)),
+
+  # scalar_beta2_re = scalar_beta1_re
+  CF_beta2eq1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("beta2eq1_", state)),
+
+  # scalar_ifr2 = scalar_ifr1
+  CF_ifr2eq1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("ifr2eq1_", state)),
+
+  # both strain-2 scalars = corresponding strain-1 scalars
+  CF_botheq1_hospdeaths_predictions_cumulative %>%
+    mutate(state = paste0("botheq1_", state))
+
+) %>%
+  filter(str_detect(state, "expected_hospdeaths")) %>%
+  dplyr::select(
+    date,
+    state,
+    AGEGROUP,
+    q50,
+    cum_q50
+  )
+```
+
+```{r}
+CF_hospdeaths_predictions_cumulative_plot <- bind_rows(
+
+  # Counterfactual scenarios
+  CF_hospdeaths_predictions_cumulative_combined,
+
+  # Observed data + fitted model
+  MAP_hospdeaths_predictions_cumulative %>%
+    filter(
+      state %in% c(
+        "data_hospdeaths",
+        "expected_hospdeaths"
+      )
+    ) %>%
+    dplyr::select(
+      date,
+      state,
+      AGEGROUP,
+      q50,
+      cum_q50
+    ),
+ 
+  data_hospdeaths %>%
+          rename(q50 = count,
+                 date = DT_EVOLUTION) %>%
+          filter(date >= set_start_date,
+                 date <= set_end_date) %>%
+          mutate(state = "data_hospdeaths") %>%
+          group_by(state, AGEGROUP) %>%
+          arrange(date) %>%
+          mutate(
+            #cum_q05 = cumsum(q05),
+            cum_q50 = cumsum(q50)#,
+            #cum_q95 = cumsum(q95)
+          ) %>%
+          ungroup()
+)
+```
+
+
+```{r, fig.width=20}
+scenario_labels <- c(
+  "data_hospdeaths" = "Data",
+  "expected_hospdeaths" = "Model",
+  "noB1_expected_hospdeaths" = "No B.1",
+
+  "beta2re1_expected_hospdeaths" =
+    expression(sigma[beta*",2"] == 1),
+
+  "ifr2re1_expected_hospdeaths" =
+    expression(sigma[theta*",2"] == 1),
+
+  "both1_expected_hospdeaths" =
+    expression(
+      sigma[beta*",2"] == 1 * "," ~
+      sigma[theta*",2"] == 1
+    ),
+
+  "beta2eq1_expected_hospdeaths" =
+    expression(sigma[beta*",2"] == sigma[beta*",1"]),
+
+  "ifr2eq1_expected_hospdeaths" =
+    expression(sigma[theta*",2"] == sigma[theta*",1"]),
+
+  "botheq1_expected_hospdeaths" =
+    expression(
+      sigma[beta*",2"] == sigma[beta*",1"] * "," ~
+      sigma[theta*",2"] == sigma[theta*",1"]
+    )
+)
+
+
+scenario_levels <- c(
+  "data_hospdeaths",
+  "expected_hospdeaths",
+  "noB1_expected_hospdeaths",
+  "beta2re1_expected_hospdeaths",
+  "ifr2re1_expected_hospdeaths",
+  "both1_expected_hospdeaths",
+  "beta2eq1_expected_hospdeaths",
+  "ifr2eq1_expected_hospdeaths",
+  "botheq1_expected_hospdeaths"
+)
+
+
+CF_hospdeaths_predictions_cumulative_plot %>%
+
+  filter(
+    str_detect(
+      state,
+      "expected_hospdeaths|data_hospdeaths"
+    )
+  ) %>%
+
+  mutate(
+    state = factor(
+      state,
+      levels = scenario_levels
+    )
+  ) %>%
+
+  ggplot(aes(x = date)) +
+
+  geom_line(
+    aes(
+      y = cum_q50,
+      linetype = state,
+      size = state,
+      color = state
+    )
+  ) +
+
+scale_linetype_manual(
+  values = c(
+    "data_hospdeaths" = "solid",
+    "expected_hospdeaths" = "solid",
+    "noB1_expected_hospdeaths" = "solid",
+    "beta2re1_expected_hospdeaths" = "dashed",
+    "ifr2re1_expected_hospdeaths" = "dashed",
+    "both1_expected_hospdeaths" = "dashed",
+    "beta2eq1_expected_hospdeaths" = "dashed",
+    "ifr2eq1_expected_hospdeaths" = "dashed",
+    "botheq1_expected_hospdeaths" = "dashed"
+  ),
+  labels = scenario_labels
+) +
+
+scale_color_manual(
+  values = c(
+    "data_hospdeaths" = "#D55E00",
+    "expected_hospdeaths" = "#000000",
+    "noB1_expected_hospdeaths" = "#56B4E9",
+    "beta2re1_expected_hospdeaths" = "#009E73",
+    "ifr2re1_expected_hospdeaths" = "#CC79A7",
+    "both1_expected_hospdeaths" = "#E69F00",
+    "beta2eq1_expected_hospdeaths" = "#0072B2",
+    "ifr2eq1_expected_hospdeaths" = "#882255",
+    "botheq1_expected_hospdeaths" = "#999999"
+  ),
+  labels = scenario_labels
+) +
+
+scale_size_manual(
+  values = c(
+    "data_hospdeaths" = 1,
+    "expected_hospdeaths" = 0.8,
+    "noB1_expected_hospdeaths" = 1.5,
+    "beta2re1_expected_hospdeaths" = 1.5,
+    "ifr2re1_expected_hospdeaths" = 1.5,
+    "both1_expected_hospdeaths" = 1.5,
+    "beta2eq1_expected_hospdeaths" = 1.5,
+    "ifr2eq1_expected_hospdeaths" = 1.5,
+    "botheq1_expected_hospdeaths" = 1.5
+  ),
+  labels = scenario_labels
+) +
+
+  scale_x_date(
+    date_breaks = "2 month",
+    date_minor_breaks = "1 month",
+    expand = c(0, 0),
+    limits = c(as.Date("2020-03-01"), NA),
+    labels = label_date_short(
+      format = c("%y", "%b")
+    )
+  ) +
+
+  scale_y_continuous(
+    expand = expand_scale(
+      mult = c(0, 0.01)
+    ),
+    limits = c(0, NA),
+    labels = label_number()
+  ) +
+
+  labs(
+    x = "date",
+    y = "Cumulative hospital deaths"
+  ) +
+
+  facet_wrap(
+    ~AGEGROUP,
+    scales = "free_y"
+  ) +
+
+  geom_text(
+    aes(
+      label = AGEGROUP,
+      x = as.Date("2020-03-01") +
+        (max(date) - as.Date("2020-03-01")) / 2
+    ),
+    color = "black",
+    y = Inf,
+    vjust = 1.5,
+    size = 8,
+    family = "Arial",
+    check_overlap = TRUE
+  ) +
+
+  guides(
+  linetype = "none",
+  size = "none",
+  color = guide_legend(
+    ncol = 2,
+    byrow = FALSE,
+    override.aes = list(
+      linewidth = 2,
+      linetype = c(
+        "solid", "solid", "solid",
+        "dashed", "dashed", "dashed",
+        "dashed", "dashed", "dashed"
+      )
+    )
+  )
+) +
+
+  theme_bw() +
+
+  theme(
+    legend.text = element_text(size = 25),
+    legend.title = element_blank(),
+    legend.position = c(1, 0),
+    legend.justification = c("right", "bottom"),
+    legend.background = element_blank(),
+
+    axis.text.x = element_text(size = 25),
+    axis.text.y = element_text(size = 25),
+    axis.title.x = element_blank(),
+    axis.title.y = element_text(
+      size = 25,
+      face = "bold"
+    ),
+
+    axis.ticks = element_line(
+      colour = "black",
+      size = 2
+    ),
+    axis.ticks.length = unit(3, "mm"),
+    axis.line = element_line(
+      colour = "black",
+      size = 1
+    ),
+
+    panel.border = element_blank(),
+    plot.margin = margin(1, 1, 0, 2, "cm"),
+    panel.spacing = unit(1, "cm"),
+    strip.placement = "inside",
+    strip.text = element_blank(),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.background = element_blank()
+  )
 ```

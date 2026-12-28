@@ -11,7 +11,7 @@ Contains mainly data analysis from varying sources
 ## Packages
 ```{r include=FALSE}
 #data management 
-data_management_packages_to_install <- c("data.table", "tidyverse", "readxl", "yarrr", "ggplot2", "zoo", "ggdist", "ggbeeswarm", "GGally", "cowplot")
+data_management_packages_to_install <- c("data.table", "tidyverse", "readxl", "yarrr", "ggplot2", "zoo", "ggdist", "ggbeeswarm", "GGally", "cowplot", "scales")
 
 packages_to_install <- c(data_management_packages_to_install)
 
@@ -55,7 +55,7 @@ color_to_age_map <- setNames(hex, agebin70_10y_levels)
 ## Hospital data
 ### 2020
 ```{r}
-data_hosp_manaus_2020 <- read.csv("data/INFLUD20-01-05-2023.csv", 
+data_hosp_manaus_2020 <- read.csv("data/INFLUD20-AC.csv", 
                               stringsAsFactors = F, 
                               sep = ";") %>% 
   filter(ID_MUNICIP == "MANAUS" ) %>% # Final classification, 5 is COVID-19
@@ -84,7 +84,7 @@ data_hosp_manaus_2020_count
 
 ### 2021
 ```{r}
-data_hosp_manaus_2021 <-  read.csv("data/INFLUD21-01-05-2023.csv", 
+data_hosp_manaus_2021 <-  read.csv("data/INFLUD21-AC.csv", 
                               stringsAsFactors = F, 
                               sep = ";") %>% 
   filter(ID_MUNICIP == "MANAUS") %>% 
@@ -645,7 +645,7 @@ strain_frequency %>%
 ```
 
 ### Brazil-state level frequency 
-https://www.genomahcov.fiocruz.br/dashboard/
+https://dashboard.redegenomica.fiocruz.br/sarscov-en/
 
 ```{r, fig.width = 14}
 strain_frequency_brazil <- read_csv("data/GISAID_lineages_brazil.csv")

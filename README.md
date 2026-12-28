@@ -29,23 +29,28 @@ Raw data are not provided in this repository. Data sources and proper citation a
 All processed data required to run the model are found under `job/input/`. The required models are found under `job/stan/`
 Run 
 ```
-job/Manaus_stan_job_2w_updated_strainfreq_RK_NB_survey_forcedbetaifr.R
+job/Manaus_stan_job_2w_updated_strainfreq_RK_NB_survey.R
 ```
 
 For the SIRS model: 
 ```
 job/Manaus_stan_job_2w_updated_strainfreq_RK_NB_survey_forcedbetaifr_SIRS.R
 ```
+For the model with a beta-binomial likelihood for seroprevalence, the Stan model is available at:
+```
+job/stan/manaus_2w_updated_s1re_strainfreq_RK_NB_BB_survey_forcedbetaifr.stan
+```
 Outputs are stored in `job/output/`
 
 #### 2. Analysis
-Our best fit and SIRS fit required for analyses are stored in `job/output/` and managed using `Git LFS`. Run `git lfs pull` after cloning the repository to retrieve the complete model outputs.
+Our best fit, SIRS fit and beta-binomial fit required for analyses are stored in `job/output/` and managed using `Git LFS`. Run `git lfs pull` after cloning the repository to retrieve the complete model outputs.
 - `03_a`: Full model analysis (fit, parameter estimates, calculations, plots)
 - `03_b`: SIRS model analysis
+- `03_c`: Beta-binomial model analysis
 - `04`: Counterfactual analysis 
 
 #### 3. Published figures
-- `figures/PaperImages_PLOS`: Generates final figures used in the paper
+- `figures/PaperImages_PLOS`: Generates final main and supplementary figures used in the paper
 
 ### How to Cite
 
