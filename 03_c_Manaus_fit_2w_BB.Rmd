@@ -932,20 +932,17 @@ manaus_2w_BB_sims %>%
 
 #### Cumulative deaths
 ```{r}
-manaus_2w_BB_hospdeaths_with_CF <-manaus_2w_BB_updated_draws_df %>%
-  select(matches("simulated_hospdeaths|expected_hospdeaths")) %>%
-  summarise(across(everything(), list(q05 = ~quantile(., 0.025, na.rm = TRUE), 
-                                      q50 = ~quantile(., 0.50, na.rm = TRUE), 
-                                      q95 = ~quantile(., 0.975, na.rm = TRUE)
-                                      )
-                   )
-            ) %>%
-  pivot_longer(cols = everything(), 
-               names_to = c("state[time,AGEGROUP]",".value"), 
-               names_pattern = "(.+)_(q.+)") %>%
-  extract("state[time,AGEGROUP]", 
-          into = c("state","time","AGEGROUP"), 
-          regex = "(.+)\\[(\\d+),(\\d)\\]", 
+manaus_2w_BB_hospdeaths_with_CF <- manaus_2w_BB_updated_draws_df %>%
+  as_tibble() %>%
+  select(.draw, matches("^(simulated_hospdeaths|expected_hospdeaths)\\[")) %>%
+  pivot_longer(
+    cols = -.draw,
+    names_to = "state[time,AGEGROUP]",
+    values_to = "deaths"
+  ) %>%
+  extract("state[time,AGEGROUP]",
+          into = c("state", "time", "AGEGROUP"),
+          regex = "(.+)\\[(\\d+),(\\d)\\]",
           convert = TRUE) %>%
   mutate(
     AGEGROUP = case_when(
@@ -960,34 +957,45 @@ manaus_2w_BB_hospdeaths_with_CF <-manaus_2w_BB_updated_draws_df %>%
     AGEGROUP = as.factor(AGEGROUP),
     date = set_start_date + days(time-1),
     state = as.factor(state)
-  ) 
+  ) %>%
+  group_by(.draw, state, AGEGROUP) %>%
+  arrange(date) %>%
+  mutate(cum_deaths = cumsum(deaths)) %>%
+  ungroup() %>%
+  group_by(date, state, AGEGROUP, time) %>%
+  summarise(
+    q05 = quantile(deaths, 0.025, na.rm = TRUE),
+    q50 = quantile(deaths, 0.50, na.rm = TRUE),
+    q95 = quantile(deaths, 0.975, na.rm = TRUE),
+    cum_q05 = quantile(cum_deaths, 0.025, na.rm = TRUE),
+    cum_q50 = quantile(cum_deaths, 0.50, na.rm = TRUE),
+    cum_q95 = quantile(cum_deaths, 0.975, na.rm = TRUE),
+    .groups = "drop"
+  )
 
-manaus_2w_BB_hospdeaths_with_CF_with_data <- manaus_2w_BB_hospdeaths_with_CF %>%
-  select(date, state, q50, AGEGROUP) %>%
-  rbind(data_hospdeaths %>% 
-          rename(q50 = count,
-                 date = DT_EVOLUTION) %>%
-          mutate(state = "data_hospdeaths") %>%
-          filter(date <= set_end_date)
-        ) %>%
-  left_join(manaus_2w_BB_hospdeaths_with_CF) 
+manaus_2w_BB_hospdeaths_with_CF_with_data <- 
+  bind_rows(
+    manaus_2w_BB_hospdeaths_with_CF,
+    data_hospdeaths %>%
+      rename(q50 = count,
+             date = DT_EVOLUTION) %>%
+      mutate(state = "data_hospdeaths") %>%
+      filter(date <= set_end_date)
+  )
 ```
 
 ```{r}
-manaus_2w_BB_hospdeaths_with_CF_with_data_cumulative <- manaus_2w_BB_hospdeaths_with_CF_with_data %>%
+manaus_2w_BB_hospdeaths_with_CF_with_data_cumulative <- 
+  manaus_2w_BB_hospdeaths_with_CF_with_data %>%
   ungroup() %>%
-  group_by(date, state, AGEGROUP) %>%
-  #summarise(
-  #  q05 = sum(q05, na.rm = TRUE),
-  #  q50 = sum(q50, na.rm = TRUE),
-  #  q95 = sum(q95, na.rm = TRUE)
-  #) %>%
   group_by(state, AGEGROUP) %>%
   arrange(date) %>%
   mutate(
-    cum_q05 = cumsum(q05),
-    cum_q50 = cumsum(q50),
-    cum_q95 = cumsum(q95)
+    cum_q50 = if (first(state) == "data_hospdeaths") {
+      cumsum(q50)
+    } else {
+      cum_q50
+    }
   ) %>%
   ungroup()
 

@@ -3962,7 +3962,7 @@ Figure_S6c <- ggplot(Figure_S6_data, aes(x = date)) +
   guides(
     colour = guide_legend(
       ncol = 2,
-      byrow = TRUE,
+      byrow = FALSE,
       override.aes = list(
         linewidth = 0.6,
         linetype = unname(linetypes_S6)
